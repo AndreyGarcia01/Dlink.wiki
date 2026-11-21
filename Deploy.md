@@ -21,7 +21,7 @@ flowchart LR
     ci -- "verde" --> merge["Merge na main"]
     codeql -- "sem alertas" --> merge
     merge --> ci2["CI na main"]
-    ci2 -- "passou" --> deploy["Deploy<br/>(deploy.yml)"]
+    ci2 -- "qualidade aprovada" --> deploy["Job deploy do CI<br/>(chama o deploy.yml)"]
     deploy --> ec2["EC2: baixa o código, instala,<br/>migra o banco, gera o site<br/>e reinicia a API"]
     ec2 --> check["Confere /api/health<br/>e a página inicial"]
 ```
@@ -30,17 +30,19 @@ flowchart LR
 
 | Arquivo | Quando roda | O que faz |
 |---|---|---|
-| `ci.yml` | Todo push e pull request | ESLint → checagem de tipos → testes com cobertura (falha abaixo de 75% no backend ou 25% no frontend) → build → SonarCloud (quando o segredo `SONAR_TOKEN` existe) |
+| `ci.yml` | Todo push e pull request | ESLint → checagem de tipos → testes com cobertura (falha abaixo de 75% no backend ou 25% no frontend) → build → SonarCloud. Em push na `main`, com a qualidade aprovada, chama o deploy |
 | `codeql.yml` | Push e PR na `main` e toda segunda-feira | Análise de segurança do código; alertas aparecem em *Security → Code scanning* e bloqueiam o PR |
-| `deploy.yml` | Depois que o CI passa na `main`, ou na mão em *Actions → Deploy → Run workflow* | Publica a versão testada na EC2 |
+| `deploy.yml` | Chamado pelo job `deploy` do `ci.yml` (workflow reutilizável), ou na mão em *Actions → Deploy → Run workflow* (só na `main`) | Publica na EC2 exatamente o commit que o CI testou |
 
 Se o CI falhar (lint, tipo, teste ou cobertura), o deploy **não acontece** e a versão no ar continua a anterior.
+
+O deploy é uma etapa do próprio CI (e não um workflow disparado por outro), então ele só roda para código que já está na `main`; código de pull request ou de fork nunca chega na EC2. As dependências são instaladas com `npm ci --ignore-scripts` (scripts de instalação de terceiros não rodam) e o Prisma Client é gerado num passo explícito (`npm run db:generate`).
 
 ### O que o deploy faz na EC2 (`deploy/deploy.sh`)
 
 1. Baixa o código e coloca a pasta exatamente no commit que o CI testou (`git reset --hard <sha>`). Guarda uma cópia do `.env` antes, por segurança.
 2. Reinstala as dependências **só se o `package-lock.json` mudou** (economiza memória na EC2).
-3. `npx prisma generate` e `npx prisma migrate deploy` (aplica só as migrations novas).
+3. `npm run db:generate` (Prisma Client) e `npm run db:migrate` (`prisma migrate deploy`: aplica só as migrations novas).
 4. `npm run build` gera o site em `dist/`, que o Nginx entrega.
 5. Reinicia a API no PM2 (`dlink-api`) e roda `pm2 save`.
 6. Confere se `http://localhost:3333/api/health` responde; se não, mostra o log da API e falha.

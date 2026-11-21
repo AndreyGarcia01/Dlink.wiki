@@ -48,6 +48,20 @@ Num PR do perfil do candidato, o CodeQL apontou **"DOM text reinterpreted as HTM
 - antes de virar link, o endereço passa por `new URL()` e só `http`/`https` são aceitos (função `linkSeguro` em `Perfil.tsx`);
 - dois testes garantem que texto digitado e endereços perigosos (`javascript:`) nunca viram link.
 
+### Apontamentos do SonarCloud corrigidos
+
+| Apontamento | Correção |
+|---|---|
+| Promises sem `await`/`.catch` nos `useEffect` | Chamadas marcadas com `void` (carregamento intencional em segundo plano; os erros são tratados dentro da função) |
+| `sort()` sem função de comparação | `localeCompare(..., "pt-BR")` para ordenar as opções dos filtros corretamente em português |
+| `label` sem ligação com o campo | `htmlFor` + `id` em todos os campos do formulário de vaga (leitores de tela anunciam o nome do campo) |
+| Regex de e-mail com *backtracking* | Regex reescrita sem trechos que se sobrepõem (tempo linear) |
+| Express expondo `X-Powered-By` | `app.disable("x-powered-by")` |
+| CORS liberado para qualquer site | CORS removido: o site e a API ficam no mesmo endereço (proxy do Nginx/Vite) |
+| `npm ci` rodando scripts de instalação / `npx` | `npm ci --ignore-scripts` e scripts `db:generate` / `db:migrate` no `package.json` |
+| Deploy disparado por `workflow_run` | Deploy virou uma etapa do CI (workflow reutilizável), sem risco de rodar código de fork |
+| `main.html` (protótipo antigo) sem labels | Arquivo do protótipo removido do projeto |
+
 ## Segurança aplicada
 
 - Senhas com **bcrypt** e hash **nunca** devolvido pela API.
@@ -55,4 +69,5 @@ Num PR do perfil do candidato, o CodeQL apontou **"DOM text reinterpreted as HTM
 - Regras de acesso por perfil e por **dono do recurso** (empresa só mexe nas próprias vagas e candidaturas).
 - **Prisma ORM** com consultas parametrizadas (proteção contra SQL injection).
 - **HTTPS** obrigatório (Nginx redireciona a porta 80) e porta da API fechada na internet.
+- Sem CORS e sem o cabeçalho `X-Powered-By` (teste automático em `app.test.ts`).
 - Segredos só no `.env` (fora do Git) e nos *Secrets* do GitHub.
