@@ -85,3 +85,10 @@ Registro das principais decisões de arquitetura: o contexto, a escolha e as con
 - **Decisão:** o GitHub Actions manda o `deploy.sh` para a EC2 pelo **SSM Run Command**, autenticado com um usuário IAM exclusivo (`github-deploy-dlink`) de **privilégio mínimo**: só pode enviar o comando de deploy para esta instância e acompanhar o resultado.
 - **Alternativa preferida e por que não foi usada:** OIDC (o GitHub troca um token por credenciais temporárias, sem nenhuma chave guardada). O plano gratuito da conta AWS bloqueia provedores de identidade, e liberar exigiria trocar o plano da conta, removendo os limites de gasto. Fica como melhoria quando a conta mudar de plano.
 - **Consequências:** a chave do usuário de deploy é de longa duração; por isso fica só nos *Secrets* do GitHub, não tem acesso ao console e deve ser trocada periodicamente (IAM → usuário → Credenciais de segurança). A porta 22 pode ser fechada; o terminal da EC2 passa a ser aberto pelo Session Manager. Cada deploy fica registrado no histórico do SSM.
+
+## ADR-014 — Validação do domínio do e-mail no cadastro (sem link de confirmação)
+
+- **Contexto:** sem nenhuma checagem, dava para criar conta com e-mails inventados (ex.: `maria@asdkjasd.com`).
+- **Decisão:** no cadastro, a API confere o formato do e-mail e consulta o DNS do domínio: só aceita se ele tiver registro **MX** (servidor de e-mail configurado). A checagem fica em `Server/lib/email.ts`, sem expressão regular (tempo linear) e com limite de tempo na consulta. Se o DNS estiver fora do ar, o cadastro passa, para o site não travar.
+- **Alternativa e por que não foi usada:** confirmação por link enviado ao e-mail. Exige um serviço de envio (o AWS SES começa em *sandbox* e só envia para endereços verificados; serviços como Resend exigem domínio próprio verificado, e o DuckDNS não serve), mais uma tabela de tokens, telas novas e mudança no login.
+- **Consequência:** domínios que não existem ou não recebem e-mail são recusados, mas um endereço inexistente num domínio real (ex.: `qualquercoisa@gmail.com`) ainda passa. A confirmação por link fica como melhoria futura.
