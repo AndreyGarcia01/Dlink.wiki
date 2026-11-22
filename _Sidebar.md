@@ -7,6 +7,7 @@
 - [[Modelo de Dados]]
 - [[Como Rodar Localmente]]
 - [[Deploy]]
+- [[Observabilidade]]
 - [[Testes e Qualidade]]
 - [[Decisões Técnicas|Decisoes-Tecnicas]]
 

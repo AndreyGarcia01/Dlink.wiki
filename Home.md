@@ -29,7 +29,8 @@ O D-Link reúne, num só lugar:
 | Banco de dados | PostgreSQL (Neon) + Prisma ORM |
 | Autenticação | JWT + bcrypt |
 | Infraestrutura | AWS EC2 (Ubuntu) + Nginx + PM2 + HTTPS (Let's Encrypt) |
-| CI/CD | GitHub Actions (CI, CodeQL e Deploy) |
+| CI/CD | GitHub Actions (CI, CodeQL e Deploy) + SonarCloud |
+| Observabilidade | Prometheus (`prom-client`) + Grafana Cloud |
 | Testes | Vitest + Testing Library + Supertest |
 
 ## Páginas da Wiki
@@ -40,6 +41,6 @@ O D-Link reúne, num só lugar:
 - [[Modelo de Dados]]
 - [[Como Rodar Localmente]]
 - [[Deploy]] — pipeline de CI/CD e instruções de deploy
+- [[Observabilidade]] — métricas, dashboard e alertas (Prometheus + Grafana)
 - [[Testes e Qualidade]]
 - [[Decisões Técnicas|Decisoes-Tecnicas]] — registro das decisões (ADRs)
-

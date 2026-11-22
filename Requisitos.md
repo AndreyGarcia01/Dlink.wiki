@@ -60,11 +60,11 @@ Legenda: ✅ implementado · 🟡 parcial · ⏳ pendente
 
 | ID | Requisito | Status |
 |---|---|---|
-| RNF01 / RNF02 | Páginas e listas carregam em menos de 5 s | 🟡 Atende nos testes manuais; medição automática virá com o monitoramento |
+| RNF01 / RNF02 | Páginas e listas carregam em menos de 5 s | ✅ Medido no painel "Tempo de resposta (p95)" (ver [[Observabilidade]]) |
 | RNF03 | Vídeos em Libras estáveis | ✅ Vídeo hospedado externamente (link) |
 | RNF04 | Senhas criptografadas | ✅ bcrypt (salt 10) |
 | RNF05 | Cada usuário vê apenas os próprios dados | ✅ Filtro por usuário do token em todas as rotas |
-| RNF06 | Disponibilidade mínima de 90% | 🟡 EC2 com PM2 reiniciando a API; monitoramento ⏳ |
+| RNF06 | Disponibilidade mínima de 90% | ✅ PM2 religa a API; Synthetic Monitoring acompanha e alerta (ver [[Observabilidade]]) |
 | RNF07 | Mensagens claras de erro e de conexão | ✅ |
 | RNF08 | Criar conta e se candidatar em menos de 5 minutos | ✅ Após o cadastro o usuário já entra logado |
 | RNF09 | Tudo em português | ✅ |
