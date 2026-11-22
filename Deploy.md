@@ -67,6 +67,7 @@ Senhas do banco e o `JWT_SECRET` **não** ficam no GitHub: ficam só no `.env` d
   - porta 443 com certificado Let's Encrypt;
   - `/` entrega `/home/ubuntu/Dlink/dist` (com `try_files ... /index.html` para a SPA);
   - `/api` faz proxy para `http://localhost:3333`.
+  - `/api` repassa o IP real do usuário (X-Real-IP e X-Forwarded-For), usado pelo limite de requisições.
 - **PM2** mantém a API rodando e religa sozinho depois de reiniciar a máquina (`pm2 startup` + `pm2 save`).
 - **Swap de 2 GB** (`/swapfile`), porque a máquina é pequena e a instalação de dependências precisava de mais memória.
 - **Security Group:** entram só as portas 80 e 443 (público) e 22 (acesso administrativo). A porta 3333 da API fica fechada; só o Nginx fala com ela.
