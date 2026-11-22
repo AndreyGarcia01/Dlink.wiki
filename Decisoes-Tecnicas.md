@@ -67,11 +67,11 @@ Registro das principais decisões de arquitetura: o contexto, a escolha e as con
 - **Motivo:** ou as duas coisas entram no banco, ou nenhuma: não existe candidatura sem aviso nem aviso de candidatura que falhou.
 - **Consequência:** os avisos aparecem quando o usuário abre o painel (não são em tempo real). Notificação em tempo real (WebSocket) ou por e-mail fica como melhoria futura.
 
-## ADR-011 — Área pública como tela inicial
+## ADR-011 — Área pública aberta a partir do login
 
-- **Contexto:** o RFC prevê uma área pública (vagas sem login) e telas de login/cadastro acessadas a partir dela.
-- **Decisão:** quem não está logado abre na `AreaPublica`; a API expõe `/api/public/*` com `select` explícito, só com campos que podem ser públicos.
-- **Consequência:** nenhuma rota pública devolve candidaturas, e-mails ou ids de usuários (RN09); há testes que conferem os campos liberados.
+- **Contexto:** o RFC prevê uma área pública (vagas e direitos sem login). Na primeira versão ela era a tela inicial, mas quem já tinha conta caía nela a cada recarga da página e precisava clicar em "Entrar" toda vez.
+- **Decisão:** quem não está logado abre no **login**; a área pública abre pelo botão "Ver vagas sem cadastro" e tem o botão "Entrar" para voltar. A API expõe `/api/public/*` com `select` explícito, só com campos que podem ser públicos.
+- **Consequência:** recarregar a página ou sair da conta sempre leva ao login. Nenhuma rota pública devolve candidaturas, e-mails ou ids de usuários (RN09); há testes que conferem os campos liberados.
 
 ## ADR-012 — Conteúdos sobre direitos versionados em migration
 
