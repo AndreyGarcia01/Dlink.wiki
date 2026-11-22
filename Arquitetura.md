@@ -97,7 +97,7 @@ flowchart LR
 | Arquivo | Responsabilidade |
 |---|---|
 | `src/App.tsx` | Decide a tela (área pública, login, cadastro, painel do candidato, painel da empresa) e guarda o usuário logado |
-| `src/componentes/AreaPublica.tsx` | Tela inicial sem login: vagas abertas e direitos |
+| src/componentes/AreaPublica.tsx | Área pública (aberta pelo login, sem precisar de conta): vagas abertas e direitos |
 | `src/componentes/Direitos.tsx` | Conteúdos sobre direitos trabalhistas |
 | `src/componentes/Notificacoes.tsx` | Sino de notificações (candidato e empresa) |
 | `src/componentes/AcessibilidadeTags.tsx` | Selos dos recursos de acessibilidade da vaga |
