@@ -61,7 +61,7 @@ Num PR do perfil do candidato, o CodeQL apontou **"DOM text reinterpreted as HTM
 | `npm ci` rodando scripts de instalação / `npx` | `npm ci --ignore-scripts` e scripts `db:generate` / `db:migrate` no `package.json` |
 | Deploy disparado por `workflow_run` | Deploy virou uma etapa do CI (workflow reutilizável), sem risco de rodar código de fork |
 | `main.html` (protótipo antigo) sem labels | Arquivo do protótipo removido do projeto |
-| `Missing rate limiting` 8 alertas, alta severidade | express-rate-limit (300 requisições a cada 15 minutos na API, 20 no login e no cadastro |
+| `Missing rate limiting` 8 alertas, alta severidade | `express-rate-limit` (300 requisições a cada 15 minutos na API, 20 no login e no cadastro |
 
 
 ## Segurança aplicada
