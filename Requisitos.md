@@ -23,7 +23,7 @@ Legenda: ✅ implementado · 🟡 parcial · ⏳ pendente
 | RF06 | Cadastrar experiências, formação e habilidades | ✅ | `Perfil.tsx`, `PUT /api/profile/me` |
 | RF07 | Informar a preferência de comunicação | ✅ | `CriarConta.tsx`, `Perfil.tsx` |
 | RF08 | Vídeo de apresentação em Libras | 🟡 | Link para o vídeo (ver [[Decisões Técnicas|Decisoes-Tecnicas]], ADR-008) |
-| RF09 | Exibir o perfil do candidato, com o vídeo | 🟡 | `Perfil.tsx` (o candidato vê o próprio vídeo) |
+| RF09 | Exibir o perfil do candidato, com o vídeo | ✅ | `Perfil.tsx` (o próprio candidato) e lista de candidatos no `PainelEmpresa.tsx` (a empresa vê perfil e vídeo) |
 | RF10 | Editar o perfil a qualquer momento | ✅ | `Perfil.tsx` |
 
 ### Empresas e vagas
@@ -31,10 +31,10 @@ Legenda: ✅ implementado · 🟡 parcial · ⏳ pendente
 | ID | Requisito | Status | Onde está |
 |---|---|---|---|
 | RF11 | Publicar vagas com título, descrição, requisitos e localidade | ✅ | `PainelEmpresa.tsx`, `POST /api/jobs` |
-| RF12 | Informar os recursos de acessibilidade da vaga | ⏳ | Tabela `job_accessibility` já existe no banco |
-| RF13 | Visualizar, editar ou encerrar vagas | 🟡 | Visualizar e encerrar ✅ · editar ⏳ |
-| RF14 | Filtros por localidade, área e tipo de acessibilidade | 🟡 | Busca, localidade, área e regime ✅ · acessibilidade ⏳ |
-| RF15 | Detalhes completos da vaga | 🟡 | Card da vaga no `Dashboard.tsx` |
+| RF12 | Informar os recursos de acessibilidade da vaga | ✅ | Formulário da vaga no `PainelEmpresa.tsx` (disponível / em implantação), validado em `Server/lib/vagas.ts` |
+| RF13 | Visualizar, editar ou encerrar vagas | ✅ | `PainelEmpresa.tsx`, `PUT /api/jobs/:id`, `PATCH /api/jobs/:id/close` |
+| RF14 | Filtros por localidade, área e tipo de acessibilidade | ✅ | Busca, localidade, área, regime e acessibilidade no `Dashboard.tsx` |
+| RF15 | Detalhes completos da vaga | ✅ | Card com descrição, requisitos, empresa, local, regime e acessibilidade |
 | RF16 | Estado vazio quando não houver vagas | ✅ | `Dashboard.tsx` |
 
 ### Candidaturas
@@ -42,7 +42,7 @@ Legenda: ✅ implementado · 🟡 parcial · ⏳ pendente
 | ID | Requisito | Status | Onde está |
 |---|---|---|---|
 | RF17 | Candidatar-se a vagas | ✅ | `POST /api/jobs/:id/apply` |
-| RF18 | Notificar a empresa da nova candidatura | ⏳ | Tabela `notifications` já existe no banco |
+| RF18 | Notificar a empresa da nova candidatura | ✅ | Criada junto com a candidatura (transação) em `jobs.ts`; `Notificacoes.tsx`; o candidato também é avisado do resultado |
 | RF19 | Histórico de candidaturas do candidato | ✅ | Aba "Minhas Candidaturas", `GET /api/applications/me` |
 | RF20 | Empresa vê os candidatos das suas vagas | ✅ | `GET /api/jobs/:id/candidates` |
 | RF21 | Impedir candidatura duplicada | ✅ | Checagem na API + `@@unique` no banco |
@@ -51,10 +51,16 @@ Legenda: ✅ implementado · 🟡 parcial · ⏳ pendente
 
 | ID | Requisito | Status | Onde está |
 |---|---|---|---|
-| RF22 | Conteúdos sobre direitos trabalhistas | ⏳ | Tabela `content_articles` já existe no banco |
-| RF23 | Transcrições dos conteúdos | ⏳ | Campo `transcript` em `content_articles` |
+| RF22 | Conteúdos sobre direitos trabalhistas | ✅ | `Direitos.tsx` (área pública e aba "Meus Direitos"), `GET /api/public/contents`; textos na migration `20261122120000_conteudos_direitos` |
+| RF23 | Transcrições dos conteúdos | ✅ | Resumo em linguagem simples (`transcript`) + texto completo; VLibras traduz para Libras |
 | RF24 | Compatibilidade com leitores de tela | 🟡 | Labels e `aria-*` nos formulários; VLibras |
 | RF25 | Elementos com descrição acessível e tamanho adequado no mobile | 🟡 | `aria-label` nos botões de ícone |
+
+### Área pública
+
+| Item do RFC | Status | Onde está |
+|---|---|---|
+| Visitante vê vagas abertas e conteúdos sem login (seção 5.3) | ✅ | `AreaPublica.tsx`, `GET /api/public/jobs` (sem dados privados — RN09) |
 
 ## Requisitos Não Funcionais (RNF)
 

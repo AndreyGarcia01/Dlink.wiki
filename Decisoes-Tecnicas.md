@@ -59,3 +59,29 @@ Registro das principais decisões de arquitetura: o contexto, a escolha e as con
 - **Decisão:** nos testes, o Prisma é trocado por um mock (`Server/__tests__/helpers.ts`), e a API é chamada pelo Supertest.
 - **Motivo:** testes rápidos, sem banco nem internet, rodando no CI, e capazes de simular erros e acessos indevidos.
 - **Consequência:** não testam o SQL de verdade; isso fica coberto pelo Prisma e pelos testes manuais no ambiente de desenvolvimento.
+
+## ADR-010 — Notificação gravada na mesma transação da candidatura
+
+- **Contexto:** o RF18 pede que a empresa seja avisada de cada candidatura.
+- **Decisão:** a candidatura e a notificação são gravadas juntas com `prisma.$transaction([...])`. O mesmo vale para o status da candidatura e o aviso ao candidato.
+- **Motivo:** ou as duas coisas entram no banco, ou nenhuma: não existe candidatura sem aviso nem aviso de candidatura que falhou.
+- **Consequência:** os avisos aparecem quando o usuário abre o painel (não são em tempo real). Notificação em tempo real (WebSocket) ou por e-mail fica como melhoria futura.
+
+## ADR-011 — Área pública como tela inicial
+
+- **Contexto:** o RFC prevê uma área pública (vagas sem login) e telas de login/cadastro acessadas a partir dela.
+- **Decisão:** quem não está logado abre na `AreaPublica`; a API expõe `/api/public/*` com `select` explícito, só com campos que podem ser públicos.
+- **Consequência:** nenhuma rota pública devolve candidaturas, e-mails ou ids de usuários (RN09); há testes que conferem os campos liberados.
+
+## ADR-012 — Conteúdos sobre direitos versionados em migration
+
+- **Decisão:** os textos sobre direitos trabalhistas entram no banco por uma migration idempotente, escrita em linguagem simples e com as leis citadas (Lei 8.213/1991, Lei 14.768/2023, Lei 10.436/2002, Decreto 5.626/2005, LBI 13.146/2015 e Lei 7.853/1989).
+- **Motivo:** o conteúdo existe igual em todos os ambientes (produção e desenvolvimento) e qualquer mudança passa por revisão no PR.
+- **Consequência:** mudar um texto exige uma nova migration; um painel de administração de conteúdos fica como melhoria futura.
+
+## ADR-013 — Deploy pelo AWS Systems Manager (SSM), em vez de SSH
+
+- **Contexto:** a primeira versão do deploy entrava na EC2 por SSH, com a chave privada da máquina guardada no GitHub e a porta 22 aberta para a internet. O Portfólio Directions marca "deploy via SSH" como **Não Usar**.
+- **Decisão:** o GitHub Actions manda o `deploy.sh` para a EC2 pelo **SSM Run Command**, autenticado com um usuário IAM exclusivo (`github-deploy-dlink`) de **privilégio mínimo**: só pode enviar o comando de deploy para esta instância e acompanhar o resultado.
+- **Alternativa preferida e por que não foi usada:** OIDC (o GitHub troca um token por credenciais temporárias, sem nenhuma chave guardada). O plano gratuito da conta AWS bloqueia provedores de identidade, e liberar exigiria trocar o plano da conta, removendo os limites de gasto. Fica como melhoria quando a conta mudar de plano.
+- **Consequências:** a chave do usuário de deploy é de longa duração; por isso fica só nos *Secrets* do GitHub, não tem acesso ao console e deve ser trocada periodicamente (IAM → usuário → Credenciais de segurança). A porta 22 pode ser fechada; o terminal da EC2 passa a ser aberto pelo Session Manager. Cada deploy fica registrado no histórico do SSM.

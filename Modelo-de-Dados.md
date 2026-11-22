@@ -83,4 +83,6 @@ erDiagram
 - **`applications` tem `@@unique([candidateId, jobId])`**: o próprio banco impede candidatura duplicada (RN04), além da checagem na API.
 - **Vagas não são apagadas, só encerradas** (`status = closed`), para manter o histórico das candidaturas (RN08).
 - **`onDelete: Cascade`**: se um usuário for removido, os dados ligados a ele também saem (apoio à LGPD).
-- `job_accessibility`, `notifications` e `content_articles` já estão no banco para RF12, RF18 e RF22/RF23 (ver [[Requisitos]]).
+- `job_accessibility` guarda os recursos de cada vaga (RF12). Na edição, a lista é trocada numa operação só (`deleteMany` + `create` aninhados no `update`).
+- `notifications` recebe um registro **na mesma transação** da candidatura (empresa) e da mudança de status (candidato) — RF18.
+- `content_articles` é preenchida pela migration `20261122120000_conteudos_direitos`, que é idempotente (não duplica se rodar de novo) — RF22/RF23.

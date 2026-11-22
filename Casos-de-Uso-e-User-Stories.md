@@ -39,16 +39,17 @@ flowchart LR
 ### UC02 — Publicar vaga
 
 - **Ator:** empresa autenticada.
-- **Fluxo principal:** no painel, "Criar vaga" → preenche título, descrição, requisitos, localidade e regime → "Publicar" → a vaga aparece no banco de vagas.
+- **Fluxo principal:** no painel, "Publicar Nova Vaga" → preenche título, descrição, requisitos, localidade, regime e área → marca os recursos de acessibilidade (intérprete de Libras, comunicação por texto etc.) → "Publicar" → a vaga aparece no banco de vagas e na área pública.
+- **Fluxo alternativo:** a empresa marca um recurso como "em implantação" (ainda não disponível); a vaga mostra o selo "em implantação" e esse recurso não conta no filtro de acessibilidade do candidato.
 - **Exceção:** campos obrigatórios vazios → mensagem de erro, a vaga não é publicada.
 - **Pós-condição:** vaga ativa e visível para os candidatos.
 
 ### UC03 — Candidatar-se a uma vaga
 
 - **Ator:** candidato autenticado.
-- **Fluxo principal:** encontra a vaga → "Candidatar-se" → o sistema pergunta se precisa de intérprete de Libras → registra a candidatura → a vaga aparece em "Minhas Candidaturas" com status "Em análise".
+- **Fluxo principal:** encontra a vaga → "Candidatar-se" → o sistema pergunta se precisa de intérprete de Libras → registra a candidatura e **notifica a empresa** → a vaga aparece em "Candidaturas" com status "Em análise".
 - **Fluxo alternativo:** o candidato indica que precisa de intérprete; a preferência fica salva junto com a candidatura e aparece para a empresa.
-- **Exceção:** candidatura duplicada → o sistema avisa e não cria outra.
+- **Exceções:** candidatura duplicada → o sistema avisa e não cria outra; vaga encerrada → o sistema avisa que ela não recebe mais candidaturas.
 
 ### UC04 — Visualizar detalhes da vaga
 
@@ -68,10 +69,16 @@ flowchart LR
 | US07 | empresa | ver os candidatos de cada vaga com a preferência de comunicação | me preparar para o contato | Só aparecem candidatos das vagas da própria empresa |
 | US08 | empresa | aprovar ou rejeitar candidaturas | dar retorno ao candidato | O candidato vê o novo status |
 | US09 | empresa | encerrar uma vaga preenchida | parar de receber candidaturas sem perder o histórico | A vaga sai do banco de vagas, as candidaturas continuam |
+| US10 | empresa | editar uma vaga publicada | corrigir dados ou atualizar a acessibilidade | Formulário vem preenchido; só a dona da vaga consegue salvar |
+| US11 | empresa | informar os recursos de acessibilidade da vaga | mostrar que está preparada para receber pessoas surdas | Selos aparecem na vaga; candidato filtra por eles |
+| US12 | empresa | ser avisada de novas candidaturas | não perder candidatos | Notificação com o nome do candidato e destaque se precisa de intérprete |
+| US13 | candidato | ser avisado quando a empresa decidir | saber o resultado sem ficar conferindo | Notificação de aprovado ou não aprovado |
+| US14 | visitante | ver vagas e meus direitos sem criar conta | conhecer a plataforma antes de me cadastrar | Área pública sem dados privados |
 
 ## Fluxos de negócio completos
 
 1. **Cadastro e acesso:** criar conta → entrar automaticamente → sair → login de novo.
 2. **Recrutamento:** empresa publica vaga → candidato encontra e se candidata (com ou sem intérprete) → empresa vê o candidato e aprova ou rejeita → candidato vê o status.
 3. **Perfil profissional:** candidato preenche e salva o perfil (experiência, formação, habilidades, vídeo em Libras); a empresa mantém os dados dela (CNPJ, setor, descrição).
-4. **Ciclo de vida da vaga:** empresa publica → acompanha o número de candidaturas → encerra a vaga.
+4. **Ciclo de vida da vaga:** empresa publica (com acessibilidade) → edita → acompanha o número de candidaturas e as notificações → encerra a vaga.
+5. **Informação:** visitante ou candidato consulta as vagas abertas e os conteúdos sobre direitos trabalhistas, com tradução em Libras pelo VLibras.

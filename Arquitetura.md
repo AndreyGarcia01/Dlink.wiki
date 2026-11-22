@@ -46,7 +46,11 @@ flowchart LR
     mw --> profile["routes/profile.ts<br/>perfil do usuário"]
     mw --> jobs["routes/jobs.ts<br/>vagas e candidatura"]
     mw --> apps["routes/applications.ts<br/>status e histórico"]
-    auth & profile & jobs & apps --> prisma["lib/prisma.ts<br/>PrismaClient"]
+    mw --> notif["routes/notifications.ts<br/>avisos do usuário"]
+    app --> pub["routes/public.ts<br/>vagas e direitos sem login"]
+    jobs --> regras["lib/vagas.ts<br/>validação da vaga"]
+    app --> met["lib/metricas.ts<br/>/metrics (Prometheus)"]
+    auth & profile & jobs & apps & notif & pub --> prisma["lib/prisma.ts<br/>PrismaClient"]
     prisma --> db[("PostgreSQL")]
 ```
 
@@ -59,6 +63,10 @@ flowchart LR
 | `Server/routes/profile.ts` | `GET/PUT /me` — perfil do usuário logado; nunca devolve o hash da senha |
 | `Server/routes/jobs.ts` | Listar, criar e encerrar vagas, candidatar-se, listar candidatos (só da própria empresa) |
 | `Server/routes/applications.ts` | Histórico do candidato e aprovação/rejeição (só a empresa dona da vaga) |
+| `Server/routes/notifications.ts` | Notificações do usuário logado (listar, marcar como lida) |
+| `Server/routes/public.ts` | Área pública: vagas ativas e conteúdos, só com campos que podem ser públicos |
+| `Server/lib/vagas.ts` | Validação única da vaga (campos obrigatórios e recursos de acessibilidade), usada ao criar e ao editar |
+| `Server/lib/metricas.ts` | Métricas Prometheus e o endpoint `/metrics` (ver [[Observabilidade]]) |
 | `Server/lib/prisma.ts` | Instância única do Prisma Client |
 
 ### Endpoints
@@ -74,15 +82,25 @@ flowchart LR
 | POST | `/api/jobs/:id/apply` | candidato |
 | GET | `/api/jobs/company/me` | empresa |
 | GET | `/api/jobs/:id/candidates` | empresa dona da vaga |
+| PUT | `/api/jobs/:id` | empresa dona da vaga |
 | PATCH | `/api/jobs/:id/close` | empresa dona da vaga |
 | PUT | `/api/applications/:id/status` | empresa dona da vaga |
 | GET | `/api/applications/me` | candidato |
+| GET | `/api/notifications` | logado (só as próprias) |
+| PATCH | `/api/notifications/:id/read`, `/api/notifications/read-all` | logado (só as próprias) |
+| GET | `/api/public/jobs` | público |
+| GET | `/api/public/contents` | público |
+| GET | `/metrics` | só dentro da EC2 (o Nginx não repassa) |
 
 ## Frontend
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `src/App.tsx` | Decide a tela (login, cadastro, painel do candidato, painel da empresa) e guarda o usuário logado |
+| `src/App.tsx` | Decide a tela (área pública, login, cadastro, painel do candidato, painel da empresa) e guarda o usuário logado |
+| `src/componentes/AreaPublica.tsx` | Tela inicial sem login: vagas abertas e direitos |
+| `src/componentes/Direitos.tsx` | Conteúdos sobre direitos trabalhistas |
+| `src/componentes/Notificacoes.tsx` | Sino de notificações (candidato e empresa) |
+| `src/componentes/AcessibilidadeTags.tsx` | Selos dos recursos de acessibilidade da vaga |
 | `src/services/api.ts` | Axios com `baseURL: "/api"`, coloca o token em toda requisição e trata a sessão expirada (401) num lugar só |
 | `src/componentes/Login.tsx`, `CriarConta.tsx` | Autenticação |
 | `src/componentes/Dashboard.tsx` | Painel do candidato: vagas com busca e filtros, candidaturas e perfil |
@@ -96,5 +114,5 @@ flowchart LR
 2. O `api.ts` envia `POST /api/jobs/:id/apply` com o token JWT no cabeçalho.
 3. O Nginx recebe em HTTPS e repassa para `localhost:3333`.
 4. O `authMiddleware` valida o token e identifica o usuário.
-5. A rota em `jobs.ts` confere se é candidato, se já não existe candidatura e cria o registro via Prisma.
+5. A rota em `jobs.ts` confere se é candidato, se a vaga existe e está ativa e se já não existe candidatura; então grava a candidatura **e** a notificação da empresa numa transação do Prisma.
 6. O PostgreSQL salva; a API responde `201` e a tela marca a vaga como "Candidatado".

@@ -22,7 +22,8 @@ flowchart LR
     codeql -- "sem alertas" --> merge
     merge --> ci2["CI na main"]
     ci2 -- "qualidade aprovada" --> deploy["Job deploy do CI<br/>(chama o deploy.yml)"]
-    deploy --> ec2["EC2: baixa o código, instala,<br/>migra o banco, gera o site<br/>e reinicia a API"]
+    deploy -- "chave do usuário de deploy<br/>(privilégio mínimo)" --> aws["AWS IAM<br/>usuário github-deploy-dlink"]
+    aws -- "SSM Run Command<br/>(sem SSH, sem porta aberta)" --> ec2["EC2: baixa o código, instala,<br/>migra o banco, gera o site<br/>e reinicia a API"]
     ec2 --> check["Confere /api/health<br/>e a página inicial"]
 ```
 
@@ -32,7 +33,7 @@ flowchart LR
 |---|---|---|
 | `ci.yml` | Todo push e pull request | ESLint → checagem de tipos → testes com cobertura (falha abaixo de 75% no backend ou 25% no frontend) → build → SonarCloud. Em push na `main`, com a qualidade aprovada, chama o deploy |
 | `codeql.yml` | Push e PR na `main` e toda segunda-feira | Análise de segurança do código; alertas aparecem em *Security → Code scanning* e bloqueiam o PR |
-| `deploy.yml` | Chamado pelo job `deploy` do `ci.yml` (workflow reutilizável), ou na mão em *Actions → Deploy → Run workflow* (só na `main`) | Publica na EC2 exatamente o commit que o CI testou |
+| `deploy.yml` | Chamado pelo job `deploy` do `ci.yml` (workflow reutilizável), ou na mão em *Actions → Deploy → Run workflow* (só na `main`) | Publica na EC2, pelo AWS Systems Manager (SSM), exatamente o commit que o CI testou |
 
 Se o CI falhar (lint, tipo, teste ou cobertura), o deploy **não acontece** e a versão no ar continua a anterior.
 
@@ -47,15 +48,28 @@ O deploy é uma etapa do próprio CI (e não um workflow disparado por outro), e
 5. Reinicia a API no PM2 (`dlink-api`) e roda `pm2 save`.
 6. Confere se `http://localhost:3333/api/health` responde; se não, mostra o log da API e falha.
 
-### Segredos do GitHub
+### Como o GitHub entra na AWS
+
+O deploy **não usa SSH nem a chave `.pem` da EC2**:
+
+1. O GitHub Actions usa a chave de acesso do usuário IAM `github-deploy-dlink`, guardada nos *Secrets* do repositório.
+2. Esse usuário só tem permissão para mandar comandos (`ssm:SendCommand`) para **esta** instância e com o documento `AWS-RunShellScript`, e para acompanhar o resultado (política `deploy-dlink-ssm`). Ele não acessa o console nem nenhum outro recurso da conta.
+3. O **SSM Agent** (já vem no Ubuntu da AWS) recebe o comando e roda o `deploy.sh` como o usuário `ubuntu`. A EC2 tem a role `dlink-ec2-ssm` (política `AmazonSSMManagedInstanceCore`) para falar com o SSM.
+
+Assim a porta 22 fica fechada; o acesso administrativo ao terminal é feito pelo **Session Manager** do console da AWS.
+
+### Configuração no GitHub
 
 Em *Settings → Secrets and variables → Actions*:
 
-| Segredo | Conteúdo |
-|---|---|
-| `EC2_HOST` | `deaflink.duckdns.org` |
-| `EC2_SSH_KEY` | Chave privada de acesso à EC2 |
-| `SONAR_TOKEN` | Token do SonarCloud |
+| Tipo | Nome | Conteúdo |
+|---|---|---|
+| Secret | `AWS_ACCESS_KEY_ID` | Chave de acesso do usuário `github-deploy-dlink` |
+| Secret | `AWS_SECRET_ACCESS_KEY` | Segredo dessa chave |
+| Variable | `AWS_REGION` | Região da EC2 (`us-east-2`) |
+| Variable | `EC2_INSTANCE_ID` | ID da instância (`i-...`) |
+| Secret | `EC2_HOST` | `deaflink.duckdns.org` (usado para conferir o site no fim) |
+| Secret | `SONAR_TOKEN` | Token do SonarCloud |
 
 Senhas do banco e o `JWT_SECRET` **não** ficam no GitHub: ficam só no `.env` da EC2 (`/home/ubuntu/Dlink/.env`, permissão `600`).
 
@@ -66,11 +80,11 @@ Senhas do banco e o `JWT_SECRET` **não** ficam no GitHub: ficam só no `.env` d
   - porta 80 redireciona para HTTPS;
   - porta 443 com certificado Let's Encrypt;
   - `/` entrega `/home/ubuntu/Dlink/dist` (com `try_files ... /index.html` para a SPA);
-  - `/api` faz proxy para `http://localhost:3333`.
-  - `/api` repassa o IP real do usuário (X-Real-IP e X-Forwarded-For), usado pelo limite de requisições.
+  - `/api` faz proxy para `http://localhost:3333`, repassando o IP real do usuário (`X-Real-IP`, `X-Forwarded-For`) — usado pelo limite de requisições por IP.
 - **PM2** mantém a API rodando e religa sozinho depois de reiniciar a máquina (`pm2 startup` + `pm2 save`).
 - **Swap de 2 GB** (`/swapfile`), porque a máquina é pequena e a instalação de dependências precisava de mais memória.
-- **Security Group:** entram só as portas 80 e 443 (público) e 22 (acesso administrativo). A porta 3333 da API fica fechada; só o Nginx fala com ela.
+- **Security Group:** entram só as portas 80 e 443. A 22 (SSH) e a 3333 (API) ficam fechadas: o deploy e o terminal usam o SSM, e só o Nginx fala com a API.
+- **SSM:** SSM Agent ativo e role `dlink-ec2-ssm` anexada à instância (aparece como *Online* no Fleet Manager).
 - **Domínio:** `deaflink.duckdns.org` aponta para o IP da EC2.
 
 ## Como voltar para a versão anterior (rollback)
